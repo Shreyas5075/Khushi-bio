@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khushi's Python for Bioinformatics — 16-Week Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom accessible checkbox styling */
+    .custom-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 1.35rem;
+      height: 1.35rem;
+      min-width: 1.35rem;
+      border-radius: 0.45rem;
+      border: 2px solid #94a3b8;
+      background-color: transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s ease;
+    }
+    .custom-checkbox:hover {
+      border-color: #10b981;
+    }
+    .custom-checkbox:checked {
+      background-color: #10b981;
+      border-color: #10b981;
+      transform: scale(1.05);
+    }
+    .custom-checkbox:checked::after {
+      content: '';
+      width: 0.38rem;
+      height: 0.72rem;
+      border: solid white;
+      border-width: 0 2.5px 2.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-emerald-500/20">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 dark:bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+      <svg class="w-4 h-4 text-emerald-400 dark:text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toast-message">Progress saved!</span>
+    </div>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">Reset All Checkboxes?</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+        This will uncheck all boxes and clear your notes. You can click <strong>Save HTML</strong> first if you want a backup copy.
+      </p>
+      <div class="flex justify-end gap-3">
+        <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          Cancel
+        </button>
+        <button onclick="confirmReset()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cross-Device Sync Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">Transfer Progress Between Devices</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+        Progress saves automatically on this browser. To move your ticks between phone and laptop, copy this code and paste it on the other device.
+      </p>
+      <textarea id="sync-code-box" rows="4" class="w-full p-3 text-xs font-mono rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 mb-4" placeholder="Paste sync code here..."></textarea>
+      <div class="flex flex-wrap justify-between gap-2">
+        <button onclick="copySyncCode()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+          Copy My Code
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeSyncModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
+            Close
+          </button>
+          <button onclick="applySyncCode()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-teal-600 text-white transition">
+            Load Code
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+    <!-- Header & Master Progress Overview -->
+    <header class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-8 shadow-sm mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <!-- DNA Icon -->
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shrink-0">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 15c6.667-6 13.333 0 20-6"/>
+              <path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/>
+              <path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/>
+              <path d="m17 6-2.5-2.5"/>
+              <path d="m14 8-1-1"/>
+              <path d="m7 18 2.5 2.5"/>
+              <path d="m3.5 14.5.5.5"/>
+              <path d="m20 9 .5.5"/>
+              <path d="m6.5 12.5 1 1"/>
+              <path d="m16.5 10.5 1 1"/>
+              <path d="m10 16 1.5 1.5"/>
+            </svg>
+          </div>
+          <div>
+            <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full mb-1">
+              Khushi's 16-Week Roadmap
+            </span>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Python for Bioinformatics
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Refer to your PDF guide for links &amp; code snippets — use this page to tick off your progress.
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="openSyncModal()" title="Copy or paste sync code to move progress between phone and laptop" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+            Sync
+          </button>
+          <button onclick="downloadSavedHTML()" title="Save a copy of this tracker with all your checked boxes" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            Save Progress
+          </button>
+          <button onclick="toggleTheme()" aria-label="Toggle Dark Mode" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+            <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+          </button>
+          <button onclick="openResetModal()" title="Reset all checkboxes" class="p-2.5 rounded-xl bg-slate-100 hover:bg-rose-100 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-600 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Editable Profile Details -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 py-5 border-b border-slate-100 dark:border-slate-800">
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl px-3.5 py-2.5 border border-slate-200/60 dark:border-slate-700/60">
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-0.5">Name</label>
+          <input id="profile-name" type="text" placeholder="Enter Name..." oninput="updateProfile('name', this.value)"
+            class="w-full bg-transparent text-sm font-semibold text-slate-800 dark:text-white focus:outline-none placeholder:text-slate-400/70" />
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl px-3.5 py-2.5 border border-slate-200/60 dark:border-slate-700/60">
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-0.5">Start Date</label>
+          <input id="profile-date" type="text" placeholder="Enter Start Date..." oninput="updateProfile('startDate', this.value)"
+            class="w-full bg-transparent text-sm font-semibold text-slate-800 dark:text-white focus:outline-none placeholder:text-slate-400/70" />
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl px-3.5 py-2.5 border border-slate-200/60 dark:border-slate-700/60">
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-0.5">Target Goal</label>
+          <input id="profile-goal" type="text" placeholder="e.g., Bioinformatics GitHub portfolio" oninput="updateProfile('goal', this.value)"
+            class="w-full bg-transparent text-sm font-semibold text-slate-800 dark:text-white focus:outline-none placeholder:text-slate-400/70" />
+        </div>
+      </div>
+
+      <!-- Master Progress Overview -->
+      <div class="pt-5">
+        <div class="flex items-center justify-between text-sm mb-2">
+          <span class="font-bold text-slate-800 dark:text-slate-100">Master Progress Overview</span>
+          <span id="progress-stats" class="font-bold text-emerald-600 dark:text-emerald-400">0 / 0 completed (0%)</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+        </div>
+        <!-- Phase Overview Cards -->
+        <div id="phase-pills" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-4"></div>
+      </div>
+    </header>
+
+    <!-- Filter & Collapse Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 mb-6 shadow-sm">
+      <div class="flex items-center gap-1.5">
+        <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 transition">All Items</button>
+        <button onclick="setFilter('todo')" id="filter-todo" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">To Do</button>
+        <button onclick="setFilter('done')" id="filter-done" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Completed</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleAllPhases(true)" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Expand All</button>
+        <button onclick="toggleAllPhases(false)" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Collapse All</button>
+      </div>
+    </div>
+
+    <!-- Checklist Container (Exact Match to PDF Sections) -->
+    <main id="roadmap-container" class="space-y-6"></main>
+
+  </div>
+
+  <script>
+    // Holds saved progress when downloaded via "Save Progress"
+    const EMBEDDED_STATE = null;
+
+    // Exact checklist matching the PDF guide (all external links removed)
+    const DEFAULT_DATA = {
+      profile: {
+        name: "Khushi",
+        startDate: "",
+        goal: "Master Python & build a Bioinformatics GitHub portfolio"
+      },
+      collapsedPhases: {},
+      phases: [
+        {
+          id: "orientation",
+          badge: "Before Week 1",
+          shortTitle: "Orientation",
+          title: "Quick Orientation Videos (Watch Before Week 1)",
+          subtitle: "Short overview videos listed at the start of your PDF guide.",
+          showInOverview: false,
+          weeks: [
+            {
+              id: "week-0",
+              title: "Orientation Checklist",
+              showNote: false,
+              note: "",
+              tasks: [
+                { id: "o-1", text: "Watch: FREE Bioinformatics Roadmap from a Bioinformatician — Daniel Gallegos (6 min)", done: false },
+                { id: "o-2", text: "Watch: Learn Bioinformatics through Coding on ROSALIND Platform — Data Professor (5 min)", done: false }
+              ]
+            }
+          ]
+        },
+        {
+          id: "phase-1",
+          badge: "Weeks 1–4",
+          shortTitle: "Phase 1 (Weeks 1–4)",
+          title: "Phase 1: Core Python & Biology-Flavored Basics (Weeks 1–4)",
+          subtitle: "Phase Goal: Write clean scripts, manipulate DNA/RNA strings, use dictionaries, and handle files without relying on tutorials.",
+          showInOverview: true,
+          weeks: [
+            {
+              id: "week-1",
+              title: "Week 1: Setup, Variables & DNA Strings",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w1-1", text: "Setup: Install Miniconda and VS Code (or Jupyter Notebooks).", done: false },
+                { id: "w1-2", text: "Learn: Variables, string indexing/slicing (seq[0:3]), and string methods (.upper(), .count(), .replace(), .strip()).", done: false },
+                { id: "w1-3", text: "Watch: Python for Beginners - Learn Coding with Python in 1 Hour — Programming with Mosh", done: false },
+                { id: "w1-4", text: "Read & Practice: Python for Biologists: Introduction & Manipulating Text", done: false },
+                { id: "w1-5", text: "Weekly Milestone: Write a script that cleans a raw DNA string and prints its total length and GC content percentage.", done: false }
+              ]
+            },
+            {
+              id: "week-2",
+              title: "Week 2: Conditionals & Loops",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w2-1", text: "Learn: if / elif / else logic, for loops, while loops, and range().", done: false },
+                { id: "w2-2", text: "Watch: Python Full Course for Beginners (Loops & Conditionals) — Programming with Mosh", done: false },
+                { id: "w2-3", text: "Weekly Milestone: Write a script that checks if a sequence contains only valid bases (A, T, C, G) and scans in 3-base steps to locate stop codons (TAA, TAG, TGA).", done: false }
+              ]
+            },
+            {
+              id: "week-3",
+              title: "Week 3: Lists, Dictionaries & Functions",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w3-1", text: "Learn: Lists, list comprehensions, dictionaries ({key: value}), and reusable functions (def my_function():).", done: false },
+                { id: "w3-2", text: "Weekly Milestone: Build a dictionary-based codon table and write two functions: reverse_complement(dna) and translate_rna(mrna).", done: false }
+              ]
+            },
+            {
+              id: "week-4",
+              title: "Week 4: File I/O, GitHub & Rosalind Practice",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w4-1", text: "Learn: Reading and writing .txt files safely using with open(\"file.txt\") as f:.", done: false },
+                { id: "w4-2", text: "Watch: Git and GitHub Tutorial for Beginners — Kevin Stratvert", done: false },
+                { id: "w4-3", text: "Watch: Rosalind Problem Solving in Python | Ep. 1: Python Basics — Philomath", done: false },
+                { id: "w4-4", text: "Practice: Complete the first 6 problems in Rosalind: Python Village.", done: false },
+                { id: "w4-5", text: "Weekly Milestone: Create a free GitHub account and upload your Week 1–4 scripts into your first repository.", done: false }
+              ]
+            }
+          ]
+        },
+        {
+          id: "phase-2",
+          badge: "Weeks 5–8",
+          shortTitle: "Phase 2 (Weeks 5–8)",
+          title: "Phase 2: Biological File Formats & Biopython (Weeks 5–8)",
+          subtitle: "Phase Goal: Parse real sequence files and query public biological databases programmatically.",
+          showInOverview: true,
+          weeks: [
+            {
+              id: "week-5",
+              title: "Week 5: Biological Sequence Formats",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w5-1", text: "Learn: Understand the structure of FASTA (>header + sequence), FASTQ (4 lines per read + Phred quality scores), and GenBank (.gbk) files.", done: false },
+                { id: "w5-2", text: "Watch: Convert GenBank to FASTA | Python Tutorial for Bioinformatics — Bioinformatics Coach", done: false },
+                { id: "w5-3", text: "Weekly Milestone: Write a pure-Python script (without external libraries) that reads a multi-FASTA file and prints each header alongside its sequence length.", done: false }
+              ]
+            },
+            {
+              id: "week-6",
+              title: "Week 6: Biopython Seq & SeqIO",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w6-1", text: "Setup: Install Biopython via terminal: conda install -c conda-forge biopython", done: false },
+                { id: "w6-2", text: "Watch: Biopython Lesson 9 | FASTA Files & SeqIO in Biopython — Biotechshalaa", done: false },
+                { id: "w6-3", text: "Watch: How to Read FASTA Files with Python and Biopython — Lana Dominkovic", done: false },
+                { id: "w6-4", text: "Read: Biopython Official Tutorial & Cookbook (Chapters 2–5)", done: false },
+                { id: "w6-5", text: "Weekly Milestone: Download a multi-FASTA file from UniProt or NCBI, filter out sequences shorter than 500 bp, and save the filtered results to a new FASTA file.", done: false }
+              ]
+            },
+            {
+              id: "week-7",
+              title: "Week 7: Querying NCBI Programmatically (Bio.Entrez)",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w7-1", text: "Learn: Use Bio.Entrez.esearch() and Bio.Entrez.efetch() to search and download nucleotide/protein records directly in Python.", done: false },
+                { id: "w7-2", text: "Weekly Milestone: Write a script that searches NCBI GenBank for 10 sequences of a gene of interest (e.g., BRCA1 or TP53) and downloads them automatically.", done: false }
+              ]
+            },
+            {
+              id: "week-8",
+              title: "Week 8: Sequence Alignments & Automated BLAST",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w8-1", text: "Learn: Understand pairwise alignment concepts and run automated BLAST queries with Bio.Blast.NCBIWWW and NCBIXML.", done: false },
+                { id: "w8-2", text: "Weekly Milestone: Automate a BLAST search for an unknown sequence and print out the top 3 matching organisms and their E-values.", done: false }
+              ]
+            }
+          ]
+        },
+        {
+          id: "phase-3",
+          badge: "Weeks 9–12",
+          shortTitle: "Phase 3 (Weeks 9–12)",
+          title: "Phase 3: Tabular Data, Statistics & Visualization (Weeks 9–12)",
+          subtitle: "Phase Goal: Clean, analyze, and plot high-throughput biological datasets (such as RNA-seq gene expression tables or clinical metadata).",
+          showInOverview: true,
+          weeks: [
+            {
+              id: "week-9",
+              title: "Week 9: NumPy & Pandas Fundamentals",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w9-1", text: "Setup: Install data science packages via terminal: conda install numpy pandas matplotlib seaborn scipy", done: false },
+                { id: "w9-2", text: "Watch: Learn Pandas in 30 Minutes - Python Pandas Tutorial — Tech With Tim", done: false },
+                { id: "w9-3", text: "Watch: Python Pandas Tutorial (Part 1): Getting Started — Corey Schafer", done: false },
+                { id: "w9-4", text: "Practice: Complete the Kaggle Pandas Micro-Course.", done: false },
+                { id: "w9-5", text: "Weekly Milestone: Load a .csv or .tsv gene expression table, inspect missing values, and filter for genes with high expression counts.", done: false }
+              ]
+            },
+            {
+              id: "week-10",
+              title: "Week 10: Merging & Grouping Biological Tables",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w10-1", text: "Learn: Combine sample metadata with expression matrices using pd.merge() and compute group averages with .groupby().", done: false },
+                { id: "w10-2", text: "Weekly Milestone: Group sample columns by condition (e.g., Tumor vs. Healthy) and compute mean expression and log2 fold-change for every gene.", done: false }
+              ]
+            },
+            {
+              id: "week-11",
+              title: "Week 11: Publication-Style Visualization (Matplotlib & Seaborn)",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w11-1", text: "Watch: How to Make a Volcano Plot for RNA-Seq Data Analysis in Python — BioInfo Tips", done: false },
+                { id: "w11-2", text: "Explore: Browse copy-paste plot templates in the Seaborn Official Gallery.", done: false },
+                { id: "w11-3", text: "Weekly Milestone: Generate a clean Volcano Plot (log2 fold-change vs. -log10 p-value) highlighting significantly upregulated and downregulated genes.", done: false }
+              ]
+            },
+            {
+              id: "week-12",
+              title: "Week 12: Statistical Testing & Differential Expression",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w12-1", text: "Watch: Differential Expression Analysis in Python with PyDESeq2 — Mr. BioinformatiX", done: false },
+                { id: "w12-2", text: "Learn: Run t-tests (scipy.stats.ttest_ind) and apply Benjamini-Hochberg FDR multiple-testing correction (statsmodels.stats.multitest).", done: false },
+                { id: "w12-3", text: "Weekly Milestone: Produce a ranked CSV table of statistically significant differentially expressed genes (FDR < 0.05).", done: false }
+              ]
+            }
+          ]
+        },
+        {
+          id: "phase-4",
+          badge: "Weeks 13–16",
+          shortTitle: "Phase 4 (Weeks 13–16)",
+          title: "Phase 4: Command Line, Algorithms & Capstone Project (Weeks 13–16)",
+          subtitle: "Phase Goal: Combine Python with Linux terminal tools and build a portfolio-ready bioinformatics project.",
+          showInOverview: true,
+          weeks: [
+            {
+              id: "week-13",
+              title: "Week 13: Linux / Bash Essentials for Bioinformatics",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w13-1", text: "Watch: Bash Basic Commands for Bioinformatics — BioInformatix", done: false },
+                { id: "w13-2", text: "Watch: Essential Unix for Bioinformatics — Barry Grant", done: false },
+                { id: "w13-3", text: "Learn: Terminal navigation (cd, ls, mkdir), inspecting large files (head, tail, less), text processing (grep, awk, wc -l), and pipes (|).", done: false },
+                { id: "w13-4", text: "Weekly Milestone: Count the total number of sequence headers in a FASTA file using a single terminal command (grep -c \"^>\" file.fasta).", done: false }
+              ]
+            },
+            {
+              id: "week-14",
+              title: "Week 14: Core Bioinformatics Algorithms",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w14-1", text: "Watch: Counting Point Mutations in DNA with Python | Rosalind HAMM Tutorial — BinaryBio", done: false },
+                { id: "w14-2", text: "Practice: Solve 5–8 algorithmic problems in Rosalind: Bioinformatics Stronghold (recommended order: DNA, RNA, REVC, GC, HAMM, PROT, SUBS).", done: false },
+                { id: "w14-3", text: "Weekly Milestone: Implement a motif-finder script that locates all starting positions of a short DNA motif inside a longer sequence.", done: false }
+              ]
+            },
+            {
+              id: "week-15-16",
+              title: "Weeks 15–16: Capstone Portfolio Project",
+              showNote: true,
+              note: "",
+              tasks: [
+                { id: "w15-1", text: "Step 1: Download a real public dataset from NCBI GEO or Kaggle Bioinformatics Datasets.", done: false },
+                { id: "w15-2", text: "Step 2: Write a clean, documented Jupyter Notebook that loads the data, performs quality filtering, runs statistical comparisons, and produces 2–3 clear figures.", done: false },
+                { id: "w15-3", text: "Step 3: Push the notebook and a clear README.md summary (explaining the biological question, methods, and key findings) to GitHub.", done: false },
+                { id: "w15-4", text: "Troubleshooting Bookmarks: Save Biostars and Stack Overflow for debugging code and file-format issues.", done: false }
+              ]
+            }
+          ]
+        },
+        {
+          id: "part-2-projects",
+          badge: "Part 2",
+          shortTitle: "Mini-Projects",
+          title: "Part 2: Mini-Project Checklist",
+          subtitle: "Track your four hands-on portfolio milestones across the 16 weeks.",
+          showInOverview: false,
+          weeks: [
+            {
+              id: "mini-projects",
+              title: "Portfolio Mini-Projects",
+              showNote: false,
+              note: "",
+              tasks: [
+                { id: "mp-1", text: "Project 1 (Week 3) — DNA Toolkit: Validates DNA characters, calculates GC%, transcribes to mRNA, and outputs the reverse complement.", done: false },
+                { id: "mp-2", text: "Project 2 (Week 6) — FASTA Batch Filter & Translator: Reads a multi-FASTA file with Biopython, filters by sequence length, translates ORFs into proteins, and saves a clean output FASTA.", done: false },
+                { id: "mp-3", text: "Project 3 (Week 11) — RNA-Seq Volcano Plot & Heatmap: Analyzes a gene expression table with Pandas/SciPy and visualizes top differentially expressed genes with Seaborn.", done: false },
+                { id: "mp-4", text: "Project 4 (Week 16) — End-to-End Capstone Notebook: Published on GitHub with a clear README.md.", done: false }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    const STORAGE_KEY = "khushi_bioinfo_tracker_v1";
+    let state = loadState();
+    let currentFilter = "all";
+    let editingTaskId = null;
+
+    function loadState() {
+      if (EMBEDDED_STATE) return EMBEDDED_STATE;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.warn("Could not read localStorage", e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Could not save to localStorage", e);
+      }
+      updateProgressUI();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-message").textContent = msg;
+      toast.classList.remove("translate-y-20", "opacity-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("translate-y-20", "opacity-0");
+      }, 2200);
+    }
+
+    // Theme handling
+    function initTheme() {
+      const savedTheme = localStorage.getItem("bioinfo_tracker_theme");
+      if (savedTheme === "dark" || (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.classList.add("dark");
+      }
+    }
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle("dark");
+      localStorage.setItem("bioinfo_tracker_theme", isDark ? "dark" : "light");
+    }
+
+    // Profile inputs
+    function renderProfile() {
+      document.getElementById("profile-name").value = state.profile.name || "";
+      document.getElementById("profile-date").value = state.profile.startDate || "";
+      document.getElementById("profile-goal").value = state.profile.goal || "";
+    }
+    function updateProfile(field, value) {
+      state.profile[field] = value;
+      saveState();
+    }
+
+    // Master Progress Overview calculation
+    function updateProgressUI() {
+      let totalTasks = 0;
+      let doneTasks = 0;
+      const pillsHTML = [];
+
+      state.phases.forEach(phase => {
+        let pTotal = 0;
+        let pDone = 0;
+        phase.weeks.forEach(w => {
+          w.tasks.forEach(t => {
+            totalTasks++;
+            pTotal++;
+            if (t.done) {
+              doneTasks++;
+              pDone++;
+            }
+          });
+        });
+        const pct = pTotal === 0 ? 0 : Math.round((pDone / pTotal) * 100);
+        if (phase.showInOverview) {
+          const isComplete = pTotal > 0 && pDone === pTotal;
+          pillsHTML.push(`
+            <div class="bg-slate-50 dark:bg-slate-800/70 border ${isComplete ? "border-emerald-400 dark:border-emerald-600" : "border-slate-200/70 dark:border-slate-700/70"} rounded-2xl px-3.5 py-2.5">
+              <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+                <span class="text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                  ${isComplete ? '<span class="text-emerald-500">✓</span>' : ''}
+                  ${escapeHtml(phase.shortTitle)}
+                </span>
+                <span class="text-emerald-600 dark:text-emerald-400">${pct}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `);
+        }
+      });
+
+      const overallPct = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
+      document.getElementById("progress-stats").textContent = `${doneTasks} / ${totalTasks} completed (${overallPct}%)`;
+      document.getElementById("progress-bar").style.width = `${overallPct}%`;
+      document.getElementById("phase-pills").innerHTML = pillsHTML.join("");
+    }
+
+    // Highlight prefix labels like "Setup:", "Watch:", "Weekly Milestone:" cleanly
+    function formatTaskText(text) {
+      const escaped = escapeHtml(text);
+      const colonIdx = escaped.indexOf(":");
+      if (colonIdx > 0 && colonIdx <= 26) {
+        const prefix = escaped.slice(0, colonIdx + 1);
+        const rest = escaped.slice(colonIdx + 1);
+        return `<strong class="font-semibold text-slate-900 dark:text-white">${prefix}</strong>${rest}`;
+      }
+      return escaped;
+    }
+
+    // Render Checklist Sections
+    function renderRoadmap() {
+      const container = document.getElementById("roadmap-container");
+      container.innerHTML = state.phases.map(phase => {
+        const isCollapsed = !!state.collapsedPhases[phase.id];
+        let pTotal = 0, pDone = 0;
+        phase.weeks.forEach(w => w.tasks.forEach(t => { pTotal++; if (t.done) pDone++; }));
+
+        const weeksHTML = phase.weeks.map(week => {
+          const filteredTasks = week.tasks.filter(t => {
+            if (currentFilter === "todo") return !t.done;
+            if (currentFilter === "done") return t.done;
+            return true;
+          });
+
+          const tasksHTML = filteredTasks.map(task => {
+            const isEditing = editingTaskId === task.id;
+            return `
+              <div class="group flex items-start gap-3 p-3 rounded-2xl border transition-all ${
+                task.done
+                  ? "bg-slate-50/70 dark:bg-slate-800/30 border-slate-200/60 dark:border-slate-800"
+                  : "bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700/70"
+              }">
+                <input type="checkbox" ${task.done ? "checked" : ""} onchange="toggleTask('${phase.id}', '${week.id}', '${task.id}')"
+                  class="custom-checkbox mt-0.5" aria-label="Mark item complete" />
+                
+                <div class="flex-1 min-w-0">
+                  ${isEditing ? `
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <input id="edit-input-${task.id}" type="text" value="${escapeHtml(task.text)}"
+                        onkeydown="if(event.key==='Enter') saveTaskEdit('${phase.id}', '${week.id}', '${task.id}')"
+                        class="flex-1 px-3 py-1.5 text-sm rounded-xl border border-emerald-400 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none" />
+                      <div class="flex gap-1.5">
+                        <button onclick="saveTaskEdit('${phase.id}', '${week.id}', '${task.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white">Save</button>
+                        <button onclick="cancelTaskEdit()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Cancel</button>
+                      </div>
+                    </div>
+                  ` : `
+                    <span onclick="toggleTask('${phase.id}', '${week.id}', '${task.id}')" class="cursor-pointer block text-sm leading-relaxed ${
+                      task.done ? "line-through text-slate-400 dark:text-slate-500" : "text-slate-700 dark:text-slate-200"
+                    }">${task.done ? escapeHtml(task.text) : formatTaskText(task.text)}</span>
+                  `}
+                </div>
+
+                <!-- Edit / Delete Controls -->
+                <div class="flex items-center gap-1 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
+                  <button onclick="startTaskEdit('${task.id}')" title="Edit item" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                  </button>
+                  <button onclick="deleteTask('${phase.id}', '${week.id}', '${task.id}')" title="Delete item" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <div class="bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-3">${escapeHtml(week.title)}</h3>
+              <div class="space-y-2.5 mb-3">
+                ${tasksHTML || `<p class="text-xs text-slate-400 italic py-2">No items match the current filter.</p>`}
+              </div>
+
+              <!-- Add Custom Checklist Item -->
+              <div class="flex flex-col sm:flex-row gap-2 mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-700/60">
+                <input id="new-task-${week.id}" type="text" placeholder="+ Add a custom checklist item..."
+                  onkeydown="if(event.key==='Enter') addCustomTask('${phase.id}', '${week.id}')"
+                  class="flex-1 text-xs sm:text-sm px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500" />
+                <button onclick="addCustomTask('${phase.id}', '${week.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200/80 hover:bg-emerald-600 text-slate-700 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-600 dark:text-slate-200 transition shrink-0">
+                  Add Item
+                </button>
+              </div>
+
+              ${week.showNote ? `
+                <!-- Notes / Date Completed (matching PDF) -->
+                <div class="mt-3">
+                  <input type="text" value="${escapeHtml(week.note || "")}" placeholder="Notes / Date Completed..."
+                    oninput="updateWeekNote('${phase.id}', '${week.id}', this.value)"
+                    class="w-full text-xs px-3 py-2 rounded-xl bg-amber-50/70 dark:bg-slate-900/80 border border-amber-200/70 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500" />
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <section class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+            <button onclick="togglePhaseCollapse('${phase.id}')" class="w-full text-left p-5 sm:p-6 flex items-center justify-between gap-4 hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                    ${escapeHtml(phase.badge)}
+                  </span>
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    ${pDone} / ${pTotal} completed
+                  </span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">${escapeHtml(phase.title)}</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(phase.subtitle)}</p>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0 transition-transform ${isCollapsed ? "-rotate-90" : ""}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </div>
+            </button>
+            <div class="${isCollapsed ? "hidden" : "block"} px-5 sm:px-6 pb-6 space-y-4">
+              ${weeksHTML}
+            </div>
+          </section>
+        `;
+      }).join("");
+    }
+
+    // Task interactions
+    function toggleTask(phaseId, weekId, taskId) {
+      const phase = state.phases.find(p => p.id === phaseId);
+      const week = phase.weeks.find(w => w.id === weekId);
+      const task = week.tasks.find(t => t.id === taskId);
+      task.done = !task.done;
+      saveState();
+      renderRoadmap();
+      if (task.done) showToast("Checked off!");
+    }
+
+    function startTaskEdit(taskId) {
+      editingTaskId = taskId;
+      renderRoadmap();
+      const input = document.getElementById(`edit-input-${taskId}`);
+      if (input) input.focus();
+    }
+
+    function cancelTaskEdit() {
+      editingTaskId = null;
+      renderRoadmap();
+    }
+
+    function saveTaskEdit(phaseId, weekId, taskId) {
+      const input = document.getElementById(`edit-input-${taskId}`);
+      if (!input) return;
+      const newVal = input.value.trim();
+      if (newVal) {
+        const phase = state.phases.find(p => p.id === phaseId);
+        const week = phase.weeks.find(w => w.id === weekId);
+        const task = week.tasks.find(t => t.id === taskId);
+        task.text = newVal;
+        saveState();
+        showToast("Item updated!");
+      }
+      editingTaskId = null;
+      renderRoadmap();
+    }
+
+    function deleteTask(phaseId, weekId, taskId) {
+      const phase = state.phases.find(p => p.id === phaseId);
+      const week = phase.weeks.find(w => w.id === weekId);
+      week.tasks = week.tasks.filter(t => t.id !== taskId);
+      saveState();
+      renderRoadmap();
+      showToast("Item removed");
+    }
+
+    function addCustomTask(phaseId, weekId) {
+      const input = document.getElementById(`new-task-${weekId}`);
+      const val = input.value.trim();
+      if (!val) return;
+      const phase = state.phases.find(p => p.id === phaseId);
+      const week = phase.weeks.find(w => w.id === weekId);
+      week.tasks.push({
+        id: "custom-" + Date.now(),
+        text: val,
+        done: false
+      });
+      saveState();
+      renderRoadmap();
+      showToast("Added item!");
+    }
+
+    function updateWeekNote(phaseId, weekId, val) {
+      const phase = state.phases.find(p => p.id === phaseId);
+      const week = phase.weeks.find(w => w.id === weekId);
+      week.note = val;
+      saveState();
+    }
+
+    function togglePhaseCollapse(phaseId) {
+      state.collapsedPhases[phaseId] = !state.collapsedPhases[phaseId];
+      saveState();
+      renderRoadmap();
+    }
+
+    function toggleAllPhases(expand) {
+      state.phases.forEach(p => {
+        state.collapsedPhases[p.id] = !expand;
+      });
+      saveState();
+      renderRoadmap();
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.classList.remove("bg-emerald-100", "dark:bg-emerald-950", "text-emerald-700", "dark:text-emerald-300");
+        btn.classList.add("text-slate-600", "dark:text-slate-400");
+      });
+      const active = document.getElementById(`filter-${filter}`);
+      active.classList.add("bg-emerald-100", "dark:bg-emerald-950", "text-emerald-700", "dark:text-emerald-300");
+      active.classList.remove("text-slate-600", "dark:text-slate-400");
+      renderRoadmap();
+    }
+
+    // Download Self-Contained HTML with current ticks & notes baked in
+    function downloadSavedHTML() {
+      let htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const serialized = JSON.stringify(state);
+      htmlContent = htmlContent.replace(
+        /const EMBEDDED_STATE = .*?;/,
+        `const EMBEDDED_STATE = ${serialized};`
+      );
+      const blob = new Blob([htmlContent], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "khushi_bioinformatics_tracker.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Saved tracker file with your checked items!");
+    }
+
+    // Cross-Device Sync Modal controls
+    function openSyncModal() {
+      const modal = document.getElementById("sync-modal");
+      const box = document.getElementById("sync-code-box");
+      box.value = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    function closeSyncModal() {
+      const modal = document.getElementById("sync-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+    function copySyncCode() {
+      const box = document.getElementById("sync-code-box");
+      box.select();
+      box.setSelectionRange(0, 99999);
+      document.execCommand("copy");
+      showToast("Sync code copied!");
+    }
+    function applySyncCode() {
+      const raw = document.getElementById("sync-code-box").value.trim();
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (parsed && Array.isArray(parsed.phases)) {
+          state = parsed;
+          saveState();
+          renderProfile();
+          renderRoadmap();
+          closeSyncModal();
+          showToast("Progress synced!");
+        } else {
+          showToast("Invalid sync code.");
+        }
+      } catch (e) {
+        showToast("Could not read sync code.");
+      }
+    }
+
+    // Reset Modal controls
+    function openResetModal() {
+      const modal = document.getElementById("reset-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    function closeResetModal() {
+      const modal = document.getElementById("reset-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+    function confirmReset() {
+      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      saveState();
+      renderProfile();
+      renderRoadmap();
+      closeResetModal();
+      showToast("All checkboxes reset.");
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Initialize on window load
+    window.onload = function () {
+      initTheme();
+      renderProfile();
+      renderRoadmap();
+      updateProgressUI();
+    };
+  </script>
+</body>
+</html>
